@@ -1,0 +1,17 @@
+.sgf-tree{min-width:0;max-width:100%;overflow:auto;overscroll-behavior:contain}
+.move-tree-canvas{position:relative}
+.move-tree-canvas>svg{position:absolute;inset:0;pointer-events:none}
+.tree-edge{fill:none;stroke:#737b73;stroke-width:1.5}
+.sgf-tree .move-tree-node{position:absolute;display:grid;place-items:center;width:24px;height:24px;padding:0;border:0;background:transparent;border-radius:50%;font-size:8.25px;font-weight:600;font-variant-numeric:tabular-nums}
+.sgf-tree .move-tree-node:hover{background:transparent}
+.move-tree-node.current{isolation:isolate}
+.move-tree-node.current:before{content:'';position:absolute;inset:-3.75px;border:.75px solid #447ec0;border-radius:1.5px;background:#cfe4ff;z-index:-1;pointer-events:none}
+.sgf-tree .move-tree-node:focus-visible{outline:1.5px solid #447ec0;outline-offset:3px;border-radius:1.5px}
+.tree-stone{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;box-sizing:border-box}
+.tree-stone.black{background:#252b28;color:#fff;border:1px solid #171b19}
+.tree-stone.white{background:#faf9f1;color:#252b28;border:1px solid #9b9e94}
+.tree-stone.neutral{width:9px;height:9px;border-radius:2.25px;background:#d7dbd3;border:.75px solid #737b73}
+.tree-card{position:absolute;right:-3.75px;top:-6px;color:#a06b18;font-size:8.25px;text-shadow:0 0 2px var(--panel)}
+.tree-edge{opacity:.5}
+.tree-edge.active{opacity:1;stroke-width:3.5}
+.move-tree-node[data-live=true] .tree-stone{box-shadow:0 0 0 2px var(--sgf-tree-live,#397b56)}

@@ -24,7 +24,10 @@ typedef struct {
 } sgf_error;
 
 sgf_collection *sgf_parse(const char *text, size_t length, sgf_error *error);
+/* The default parser caps variation nesting at 128. */
+sgf_collection *sgf_parse_at_depth(const char *text, size_t length, size_t max_depth, sgf_error *error);
 char *sgf_serialize(const sgf_collection *collection);
+void sgf_free_text(char *text);
 void sgf_free(sgf_collection *collection);
 sgf_node *sgf_add_child(sgf_node *parent);
 const sgf_property *sgf_property_get(const sgf_node *node, const char *name);

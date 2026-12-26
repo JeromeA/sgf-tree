@@ -10,3 +10,8 @@ if(BUILD_TESTING)
   target_link_libraries(test_sgf PRIVATE sgf)
   add_test(NAME sgf COMMAND test_sgf)
 endif()
+
+add_library(sgf_shared SHARED src/sgf.c)
+set_target_properties(sgf_shared PROPERTIES OUTPUT_NAME sgf)
+target_include_directories(sgf_shared PUBLIC include)
+target_compile_options(sgf_shared PRIVATE -Wall -Wextra -Wpedantic)

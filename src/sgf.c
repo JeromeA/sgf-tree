@@ -158,7 +158,7 @@ void sgf_free(sgf_collection *c) {
 }
 typedef struct {
   const char *s;
-  size_t n, i, nodes;
+  size_t n, i, nodes, max_depth;
   sgf_error *err;
   int failed;
 } parser;
@@ -220,12 +220,13 @@ static sgf_node *tree(parser *p) {
     sgf_node *first, *last;
     int branched;
   } frame;
-  frame *frames = calloc(129, sizeof(*frames));
+  size_t capacity = 129;
+  frame *frames = calloc(capacity, sizeof(*frames));
   if (!frames) {
     fail(p, "Out of memory");
     return NULL;
   }
-  unsigned depth = 0;
+  size_t depth = 0;
   p->i++;
   space(p);
   while (p->i < p->n && !p->failed) {
@@ -247,9 +248,20 @@ static sgf_node *tree(parser *p) {
         fail(p, "Expected node after '('");
         break;
       }
-      if (depth == 128) {
-        fail(p, "Variation nesting exceeds 128");
+      if (depth == p->max_depth) {
+        fail(p, "Variation nesting exceeds the configured limit");
         break;
+      }
+      if (depth + 1 == capacity) {
+        const size_t grown = capacity * 2;
+        frame *next = realloc(frames, grown * sizeof(*frames));
+        if (!next) {
+          fail(p, "Out of memory");
+          break;
+        }
+        frames = next;
+        capacity = grown;
+        f = &frames[depth];
       }
       f->branched = 1;
       frames[depth + 1] = (frame){.last = f->last};
@@ -315,12 +327,13 @@ static sgf_node *tree(parser *p) {
   free(frames);
   return first;
 }
-sgf_collection *sgf_parse(const char *s, size_t length, sgf_error *error) {
+sgf_collection *sgf_parse_at_depth(const char *s, size_t length, size_t max_depth,
+                                   sgf_error *error) {
   if (error)
     memset(error, 0, sizeof(*error));
   if (!s)
     return NULL;
-  parser p = {.s = s, .n = length, .err = error};
+  parser p = {.s = s, .n = length, .max_depth = max_depth, .err = error};
   sgf_collection *c = calloc(1, sizeof(*c));
   if (!c)
     return NULL;
@@ -341,6 +354,9 @@ sgf_collection *sgf_parse(const char *s, size_t length, sgf_error *error) {
     return NULL;
   }
   return c;
+}
+sgf_collection *sgf_parse(const char *s, size_t length, sgf_error *error) {
+  return sgf_parse_at_depth(s, length, 128, error);
 }
 char *sgf_serialize(const sgf_collection *c) {
   buffer b = {0};
@@ -395,3 +411,5 @@ char *sgf_serialize(const sgf_collection *c) {
   }
   return b.s;
 }
+
+void sgf_free_text(char *text) { free(text); }

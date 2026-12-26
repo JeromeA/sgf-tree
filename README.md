@@ -1,55 +1,38 @@
-# libsgf
+# SGF Tree
 
-A small, independent C11 library for SGF collections in memory. No application,
-network, JSON, or Go-rules dependencies. MIT licensed.
+A shared SGF codec and move-tree widget for browser games. This repository
+continues the history of the MIT-licensed libsgf library.
 
-```sh
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
-cmake --build build
-ctest --test-dir build --output-on-failure
-```
+## Build and test
 
-Consumers can use `add_subdirectory(libsgf)` and link target `sgf`.
+Run `make test` to build the static and shared C libraries and run the C,
+Python, and JavaScript checks. The C target is `sgf`. The shared build is
+`build/libsgf.so`. Set `PYTHONPATH=python` to use the Python bindings and set
+`SGF_TREE_LIBRARY` if the shared library is built elsewhere.
 
-```c
-#include <sgf.h>
-#include <stdlib.h>
-#include <string.h>
+The C header is `include/sgf.h`. Collections own their trees and properties.
+Release collections with `sgf_free` and serialized text with `sgf_free_text`.
+The Python bindings exchange independent rows with a parent index and ordered
+SGF properties. Unknown properties and multiple values survive round trips.
 
-const char *input = "(;GM[1]SZ[19];B[pd](;W[dd])(;W[dp]))";
-sgf_error error;
-sgf_collection *games = sgf_parse(input, strlen(input), &error);
-if (games) {
-    sgf_node *variation = sgf_add_child(games->trees->child);
-    if (variation) sgf_set(variation, "W", "pp");
-    char *output = sgf_serialize(games);
-    /* Use output, then release it. */
-    free(output);
-    sgf_free(games);
-}
-```
+## Browser widget
 
-`sgf_collection` owns all nodes, properties, values, and strings. The root list
-uses `next`; child variations use `child` and `next`; every child has `parent`.
-`sgf_get` and `sgf_property_get` return borrowed pointers. Do not free them;
-editing a property can invalidate pointers into that property. `sgf_set` accepts
-an existing borrowed value, and replaces a property only after allocation
-succeeds. `sgf_append` adds a value to a property. `sgf_remove` removes the property.
-`sgf_add_child(NULL)` creates a detached root that must be attached to a collection
-or parent before it can be freed by `sgf_free`.
+Serve `web/widget.js` and `web/widget.css` together. Create
+`new SgfTree.Widget(container, {onSelect, describeNode, onChoicesChange})`.
+Pass `{id, root, nodes}` to `setTree`. Each node has an ID, a parent ID or
+null, and a `side` of `black`, `white`, or null for a neutral node. Nodes are in
+sibling order. Optional metadata stays on the node for use by the host.
 
-Parsing supports collections, sequences, variations, empty values, escaped
-brackets/backslashes, escaped line continuations, and CR/LF normalization. Unknown
-properties and multiple values are preserved. Serialization normalizes tree
-layout and escaping; it does not reproduce original whitespace byte-for-byte.
-Strings remain in their input encoding: this generic library does not transcode
-`CA`, interpret property types, or validate Go rules. It rejects duplicate property
-identifiers in a node, NUL bytes, property names over 63 characters, collections
-over 100,000 nodes, and variation nesting over 128 levels. Parsing, writing and
-destruction use explicit traversal rather than recursive game-tree walks.
+Call `select(id, {live})` when the host confirms that it loaded a position.
+Use `navigate(direction, from)` for keyboard and toolbar controls. Clicks
+and navigation both call `onSelect`. The model exposes the chosen child,
+the first moves beyond neutral nodes, and the previous, next, first,
+last, up, and down destinations. `onChoicesChange` receives the chosen
+continuations for optional persistence. `describeNode` supplies an accessible
+label and an optional badge.
 
-The public header documents ownership. Independent collections may be used from
-different threads; callers must synchronize concurrent access to one collection.
+The shared stylesheet defines bold active connectors, selection and live
+markers, and internal scrolling. Hosts supply their own surrounding layout
+and own game rules, position loading, and persistence.
 
-In Go Flashcards this is a separate Git submodule. Commit library changes inside
-this directory, then update the parent repository's submodule pointer.
+The code is MIT licensed.
